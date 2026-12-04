@@ -12,9 +12,9 @@ defineProps<{
       v-if="node.props.src"
       :src="node.props.src as string"
       :style="{
-        width: (node.props.width as number) + 'px',
-        height: (node.props.height as number) + 'px',
-        objectFit: 'contain',
+        width: node.props.width ? 'calc(' + (node.props.width as number) + ' * var(--brick-pt, 1px))' : undefined,
+        height: node.props.height ? 'calc(' + (node.props.height as number) + ' * var(--brick-pt, 1px))' : undefined,
+        objectFit: node.props.fit ? 'contain' : 'fill',
         opacity: node.style.opacity,
       }"
     />
@@ -27,14 +27,15 @@ defineProps<{
 <style scoped>
 .brick-el-image {
   display: inline-block;
+  vertical-align: top;
 }
 .brick-el-image img {
   max-width: 100%;
   display: block;
 }
 .brick-el-image__placeholder {
-  width: 200px;
-  height: 150px;
+  width: calc(200 * var(--brick-pt, 1px));
+  height: calc(150 * var(--brick-pt, 1px));
   background: #f0f0f0;
   border: 2px dashed #ccc;
   display: flex;

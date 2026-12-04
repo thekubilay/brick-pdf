@@ -17,10 +17,5 @@ defineProps<{
 .brick-el-stack {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-height: 40px;
-  padding: 8px;
-  border: 1px dashed #ccc;
-  border-radius: 4px;
 }
 </style>

@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject, ref, watchEffect } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import { useDocumentStore, useSelection } from '../composables'
 import type { PageSize } from '../types'
 import CanvasElement from './CanvasElement.vue'
 import DropZone from './DropZone.vue'
 import DocumentSettings from './DocumentSettings.vue'
+import { CANVAS_CONTEXT_KEY } from './canvasContext'
 
 const store = useDocumentStore()
 const selection = useSelection()
+const canvas = inject(CANVAS_CONTEXT_KEY, null)
 
 // pdfmake point sizes for each page format
 const pageDimensions: Record<PageSize, [number, number]> = {
@@ -18,18 +21,46 @@ const pageDimensions: Record<PageSize, [number, number]> = {
   LEGAL: [612, 1008],
 }
 
-const SCALE = 0.75 // scale down so pages fit nicely on screen
+const PX_PER_PT_AT_100 = 96 / 72
+const SCROLL_PADDING = 24
 
-const pageWidth = computed(() => {
+const pageSizePt = computed<[number, number]>(() => {
   const [w, h] = pageDimensions[store.document.pageSize] ?? pageDimensions.A4
-  const width = store.document.pageOrientation === 'landscape' ? h : w
-  return Math.round(width * SCALE)
+  return store.document.pageOrientation === 'landscape' ? [h, w] : [w, h]
 })
 
-const pageHeight = computed(() => {
-  const [w, h] = pageDimensions[store.document.pageSize] ?? pageDimensions.A4
-  const height = store.document.pageOrientation === 'landscape' ? w : h
-  return Math.round(height * SCALE)
+// Everything inside the page is laid out in PDF points scaled by one factor
+// (--brick-pt), so the canvas wraps text and sizes boxes like the PDF does.
+const scrollEl = ref<HTMLElement | null>(null)
+const { width: scrollWidth } = useElementSize(scrollEl)
+
+const pxPerPt = computed(() => {
+  const zoom = canvas?.zoom.value ?? 'fit'
+  if (zoom !== 'fit') return zoom * PX_PER_PT_AT_100
+  const available = scrollWidth.value - SCROLL_PADDING * 2
+  if (available <= 0) return 0.75
+  return Math.min(Math.max(available / pageSizePt.value[0], 0.5), 2 * PX_PER_PT_AT_100)
+})
+
+watchEffect(() => {
+  if (canvas) canvas.pxPerPt.value = pxPerPt.value
+})
+
+const pageStyle = computed(() => {
+  const s = pxPerPt.value
+  const [w, h] = pageSizePt.value
+  const [left, top, right, bottom] = store.document.pageMargins
+  const fontSize = store.document.defaultStyle?.fontSize
+  return {
+    '--brick-pt': s + 'px',
+    width: w * s + 'px',
+    minHeight: h * s + 'px',
+    paddingTop: top * s + 'px',
+    paddingRight: right * s + 'px',
+    paddingBottom: bottom * s + 'px',
+    paddingLeft: left * s + 'px',
+    fontSize: (fontSize ?? 12) * s + 'px',
+  }
 })
 
 function onCanvasClick(e: MouseEvent): void {
@@ -42,19 +73,12 @@ function onCanvasClick(e: MouseEvent): void {
 <template>
   <div class="brick-canvas">
     <DocumentSettings />
-    <div class="brick-canvas__scroll" @click="onCanvasClick">
+    <div ref="scrollEl" class="brick-canvas__scroll" @click="onCanvasClick" @mouseover="canvas && (canvas.hoveredId.value = null)">
       <div
         class="brick-canvas__page"
-        :style="{
-          width: pageWidth + 'px',
-          minHeight: pageHeight + 'px',
-          paddingTop: store.document.pageMargins[1] * SCALE + 'px',
-          paddingRight: store.document.pageMargins[2] * SCALE + 'px',
-          paddingBottom: store.document.pageMargins[3] * SCALE + 'px',
-          paddingLeft: store.document.pageMargins[0] * SCALE + 'px',
-        } as any"
+        :style="pageStyle"
       >
-        <DropZone :parent-id="null">
+        <DropZone :parent-id="null" :empty="store.document.content.length === 0">
           <CanvasElement
             v-for="(node, index) in store.document.content"
             :key="node.id"
@@ -90,7 +114,6 @@ function onCanvasClick(e: MouseEvent): void {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  transition: width 0.2s, min-height 0.2s;
   margin: 0 auto;
   border-radius: 2px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);

@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import { inject } from 'vue'
 import { useDocumentStore } from '../composables'
 import type { PageSize } from '../types'
+import { CANVAS_CONTEXT_KEY } from './canvasContext'
 
 const store = useDocumentStore()
+const canvas = inject(CANVAS_CONTEXT_KEY, null)
+const zoomLevels = [0.5, 0.75, 1, 1.25, 1.5, 2]
 
 const pageSizes: { label: string; value: PageSize }[] = [
   { label: 'A3', value: 'A3' },
@@ -11,6 +15,13 @@ const pageSizes: { label: string; value: PageSize }[] = [
   { label: 'Letter', value: 'LETTER' },
   { label: 'Legal', value: 'LEGAL' },
 ]
+
+function updateFontSize(raw: string): void {
+  // Clearing the field to type a new value must not store 0.
+  if (raw.trim() === '' || Number.isNaN(Number(raw))) return
+  store.document.defaultStyle ??= {}
+  store.document.defaultStyle.fontSize = Number(raw)
+}
 
 function updateMargin(index: number, value: number): void {
   const margins = [...store.document.pageMargins] as [number, number, number, number]
@@ -58,9 +69,25 @@ function updateMargin(index: number, value: number): void {
         :value="store.document.defaultStyle?.fontSize ?? 12"
         min="6"
         max="72"
-        @input="(store.document.defaultStyle ??= {}).fontSize = Number(($event.target as HTMLInputElement).value)"
+        @input="updateFontSize(($event.target as HTMLInputElement).value)"
       />
     </div>
+
+    <div v-if="canvas" class="brick-doc-bar__field brick-doc-bar__zoom">
+      <label>Zoom</label>
+      <select
+        :value="canvas.zoom.value"
+        @change="canvas.zoom.value = ($event.target as HTMLSelectElement).value === 'fit' ? 'fit' : Number(($event.target as HTMLSelectElement).value)"
+      >
+        <option value="fit">Fit width</option>
+        <option v-for="z in zoomLevels" :key="z" :value="z">{{ Math.round(z * 100) }}%</option>
+      </select>
+    </div>
+
+    <label v-if="canvas" class="brick-doc-bar__field brick-doc-bar__toggle" title="Show container outlines">
+      <input v-model="canvas.showOutlines.value" type="checkbox" />
+      <span>Outlines</span>
+    </label>
   </div>
 </template>
 
@@ -104,6 +131,17 @@ function updateMargin(index: number, value: number): void {
 .brick-doc-bar__field input[type="number"] {
   width: 50px;
   text-align: center;
+}
+
+.brick-doc-bar__zoom {
+  margin-left: auto;
+}
+
+.brick-doc-bar__toggle {
+  font-size: 11px;
+  color: #666;
+  cursor: pointer;
+  user-select: none;
 }
 
 .brick-doc-bar__margins {

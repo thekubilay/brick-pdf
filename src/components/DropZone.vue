@@ -6,6 +6,7 @@ import Sortable from 'sortablejs'
 const props = defineProps<{
   parentId: string | null
   layout?: 'vertical' | 'horizontal'
+  empty?: boolean
 }>()
 
 const el = ref<HTMLElement | null>(null)
@@ -25,28 +26,58 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="el" class="brick-dropzone" :class="{ 'brick-dropzone--horizontal': layout === 'horizontal', 'brick-dropzone--drag-active': isDragging && layout === 'horizontal' }">
+  <div
+    ref="el"
+    class="brick-dropzone"
+    :class="{
+      'brick-dropzone--horizontal': layout === 'horizontal',
+      'brick-dropzone--drag-active': isDragging && layout === 'horizontal',
+      'brick-dropzone--empty': empty,
+    }"
+  >
     <slot />
-    <div v-if="!$slots.default" class="brick-dropzone__empty">
-      Drop elements here
-    </div>
   </div>
 </template>
 
 <style scoped>
 .brick-dropzone {
-  min-height: 60px;
+  /* Flex items' margins don't collapse, matching pdfmake where margins add up. */
+  display: flex;
+  flex-direction: column;
 }
 
 .brick-dropzone--horizontal {
-  display: flex;
   flex-direction: row;
-  min-height: 80px;
+}
+
+/* Empty containers keep a drop target; the hint is a pseudo-element so it
+   never becomes a Sortable item or shifts drop indexes. */
+.brick-dropzone--empty {
+  min-height: 40px;
+}
+
+.brick-dropzone--empty::before {
+  content: 'Drop elements here';
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  border: 2px dashed #ddd;
+  border-radius: 4px;
+  color: #aaa;
+  font-size: 13px;
+  box-sizing: border-box;
 }
 
 .brick-dropzone--horizontal > :deep(*) {
   flex: 1;
   min-width: 0;
+}
+
+/* Columns with an explicit pdfmake width ('auto' or a number) don't stretch. */
+.brick-dropzone--horizontal > :deep(.brick-canvas-element--col-auto) {
+  flex: 0 0 auto;
 }
 
 .brick-dropzone--horizontal.brick-dropzone--drag-active > :deep(*) {
@@ -71,14 +102,5 @@ onBeforeUnmount(() => {
   border: 2px dashed #1976d2;
   border-radius: 4px;
   background: rgba(25, 118, 210, 0.08);
-}
-
-.brick-dropzone__empty {
-  padding: 16px;
-  border: 2px dashed #ddd;
-  border-radius: 4px;
-  color: #aaa;
-  text-align: center;
-  font-size: 13px;
 }
 </style>

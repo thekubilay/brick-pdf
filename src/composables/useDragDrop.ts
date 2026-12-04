@@ -49,13 +49,18 @@ export function createDragDrop(store: DocumentStore, actions: ElementActionsApi)
         }
 
         if (elementId) {
+          if (rejectByType(elementType)) {
+            // State is unchanged, so put Sortable's moved DOM node back where
+            // Vue still expects it instead of leaving the source list out of sync.
+            evt.from.insertBefore(itemEl, evt.from.children[evt.oldIndex ?? 0] ?? null)
+            return
+          }
+
           // Existing canvas element moved between containers.
           // Detach Sortable's moved DOM node entirely — Vue will unmount the
           // old vnode (safe on a detached node via parentNode?.removeChild)
           // and freshly mount a new DOM node in the target container.
           itemEl.parentNode?.removeChild(itemEl)
-
-          if (rejectByType(elementType)) return
 
           actions.moveElement(elementId, parentId, evt.newIndex ?? 0)
           return
@@ -81,13 +86,8 @@ export function createDragDrop(store: DocumentStore, actions: ElementActionsApi)
           evt.oldIndex !== evt.newIndex &&
           evt.item.dataset.elementId
         ) {
-          const children = parentId
-            ? store.findNodeById(parentId)?.node.children
-            : store.document.content
-          if (!children) return
-
-          const moved = children.splice(evt.oldIndex, 1)[0]
-          if (moved) children.splice(evt.newIndex, 0, moved)
+          // Same splice as before, but through moveElement so it is undoable.
+          actions.moveElement(evt.item.dataset.elementId, parentId, evt.newIndex)
         }
       },
     })

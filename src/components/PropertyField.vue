@@ -49,6 +49,13 @@ function onUpdate(newValue: unknown): void {
   }
 }
 
+function onNumberInput(e: Event): void {
+  const raw = (e.target as HTMLInputElement).value
+  // Clearing the field to type a new value must not store 0.
+  if (raw.trim() === '' || Number.isNaN(Number(raw))) return
+  onUpdate(Number(raw))
+}
+
 function onMarginUpdate(index: number, val: number): void {
   const current = (value.value as [number, number, number, number]) ?? [0, 0, 0, 0]
   const updated: [number, number, number, number] = [...current]
@@ -96,7 +103,7 @@ function onFileChange(e: Event): void {
       :min="descriptor.min"
       :max="descriptor.max"
       :step="descriptor.step"
-      @input="onUpdate(Number(($event.target as HTMLInputElement).value))"
+      @input="onNumberInput"
     />
 
     <input
@@ -154,7 +161,7 @@ function onFileChange(e: Event): void {
     <input
       v-else-if="descriptor.type === 'file'"
       type="file"
-      accept="image/*"
+      :accept="descriptor.accept ?? 'image/*'"
       class="brick-field__file"
       @change="onFileChange"
     />

@@ -8,4 +8,6 @@ export interface PropertyFieldDescriptor {
   max?: number
   step?: number
   defaultValue?: unknown
+  /** For `file` fields: the input's accept attribute (default 'image/*'). */
+  accept?: string
 }

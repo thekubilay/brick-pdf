@@ -14,7 +14,7 @@ export const imageDefinition: ElementTypeDefinition = {
   rendererComponent: ImageRenderer,
   propertyEditorComponent: ImagePropertyEditor,
   propertyFields: [
-    { key: 'props.src', label: 'Image (Base64)', section: 'content', type: 'file' },
+    { key: 'props.src', label: 'Image (Base64)', section: 'content', type: 'file', accept: 'image/png,image/jpeg' },
     { key: 'props.width', label: 'Width', section: 'layout', type: 'number', min: 10, max: 1000, step: 10, defaultValue: 200 },
     { key: 'props.height', label: 'Height', section: 'layout', type: 'number', min: 10, max: 1000, step: 10, defaultValue: 150 },
     { key: 'style.alignment', label: 'Alignment', section: 'style', type: 'select', options: [

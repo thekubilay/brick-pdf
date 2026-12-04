@@ -10,8 +10,8 @@ defineProps<{
   <div
     class="brick-el-svg"
     :style="{
-      width: (node.props.width as number) + 'px',
-      height: (node.props.height as number) + 'px',
+      width: 'calc(' + (node.props.width as number) + ' * var(--brick-pt, 1px))',
+      height: 'calc(' + (node.props.height as number) + ' * var(--brick-pt, 1px))',
     }"
     v-html="node.props.svg as string"
   />
@@ -20,9 +20,11 @@ defineProps<{
 <style scoped>
 .brick-el-svg {
   display: inline-block;
+  vertical-align: top;
   overflow: hidden;
 }
 .brick-el-svg :deep(svg) {
+  display: block;
   width: 100%;
   height: 100%;
 }

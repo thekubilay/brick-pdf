@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useSelection, useElementActions } from '../composables'
+import { useSelection, useElementActions, useDocumentStore } from '../composables'
 import { getElementDefinition } from '../registry/elementRegistry'
+import { findAncestors } from './canvasContext'
 import type { PropertyFieldDescriptor } from '../types'
 import PropertyField from './PropertyField.vue'
 
 const selection = useSelection()
 const actions = useElementActions()
+const store = useDocumentStore()
+
+const ancestors = computed(() => {
+  const id = selection.selectedId.value
+  return id ? findAncestors(store.document.content, id) ?? [] : []
+})
 
 function onKeyInput(e: Event): void {
   const node = selection.selectedNode.value
@@ -42,6 +49,14 @@ const sectionOrder = ['content', 'style', 'layout', 'advanced']
 
 <template>
   <div v-if="selection.selectedNode.value && definition" class="brick-property-editor">
+    <nav v-if="ancestors.length" class="brick-property-editor__crumbs" aria-label="Element path">
+      <template v-for="a in ancestors" :key="a.id">
+        <button type="button" class="brick-property-editor__crumb" @click="selection.select(a.id)">
+          {{ getElementDefinition(a.type)?.label ?? a.type }}
+        </button>
+        <span class="brick-property-editor__crumb-sep">›</span>
+      </template>
+    </nav>
     <div class="brick-property-editor__type">
       {{ definition.icon }} {{ definition.label }}
     </div>
@@ -77,6 +92,30 @@ const sectionOrder = ['content', 'style', 'layout', 'advanced']
 </template>
 
 <style scoped>
+.brick-property-editor__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: #888;
+}
+
+.brick-property-editor__crumb {
+  padding: 1px 4px;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  color: #1976d2;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.brick-property-editor__crumb:hover {
+  background: #e3f2fd;
+}
+
 .brick-property-editor__type {
   font-weight: 600;
   font-size: 13px;

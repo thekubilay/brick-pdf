@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch, toRaw } from 'vue'
+import { watch, toRaw, ref, provide } from 'vue'
 import { useMagicKeys, whenever } from '@vueuse/core'
 import type { DocumentDefinition } from '../types'
 import { createDefaultDocument } from '../types'
@@ -25,6 +25,7 @@ import {
 import DesignCanvas from './DesignCanvas.vue'
 import Toolbar from './Toolbar.vue'
 import ActionBar from './ActionBar.vue'
+import { CANVAS_CONTEXT_KEY, findAncestors } from './canvasContext'
 
 const props = defineProps<{
   modelValue?: DocumentDefinition
@@ -60,6 +61,20 @@ provideClipboard(clipboard)
 const resize = createResize(actions)
 provideResize(resize)
 
+const hoveredId = ref<string | null>(null)
+provide(CANVAS_CONTEXT_KEY, { hoveredId, showOutlines: ref(false), zoom: ref<'fit' | number>('fit'), pxPerPt: ref(1) })
+
+function onEscape(e: KeyboardEvent): void {
+  const id = selection.selectedId.value
+  if (!id) return
+  const target = e.target as HTMLElement | null
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return
+  const ancestors = findAncestors(store.document.content, id)
+  const parent = ancestors?.[ancestors.length - 1]
+  if (parent) selection.select(parent.id)
+  else selection.deselect()
+}
+
 const keys = useMagicKeys()
 const deleteKey = keys['Delete']!
 const backspaceKey = keys['Backspace']!
@@ -67,7 +82,7 @@ const backspaceKey = keys['Backspace']!
 whenever(deleteKey, () => {
   if (!selection.selectedId.value) return
   const active = document.activeElement
-  if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) return
+  if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || (active as HTMLElement).isContentEditable)) return
   const id = selection.selectedId.value
   selection.deselect()
   actions.removeElement(id)
@@ -76,7 +91,7 @@ whenever(deleteKey, () => {
 whenever(backspaceKey, () => {
   if (!selection.selectedId.value) return
   const active = document.activeElement
-  if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) return
+  if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || (active as HTMLElement).isContentEditable)) return
   const id = selection.selectedId.value
   selection.deselect()
   actions.removeElement(id)
@@ -92,7 +107,7 @@ watch(
 </script>
 
 <template>
-  <div class="brick-pdf">
+  <div class="brick-pdf" tabindex="-1" @keydown.esc="onEscape" @mouseleave="hoveredId = null">
     <ActionBar />
     <div class="brick-pdf__workspace">
       <DesignCanvas />
@@ -110,6 +125,7 @@ watch(
   font-size: 14px;
   color: #333;
   background: #f5f5f5;
+  outline: none;
 }
 
 .brick-pdf__workspace {

@@ -20,7 +20,7 @@ export const tableDefinition: ElementTypeDefinition = {
       { label: 'Grid', value: 'grid' },
       { label: 'Header Only', value: 'headerLineOnly' },
       { label: 'No Borders', value: 'noBorders' },
-      { label: 'None', value: 'none' },
+      { label: 'Default (grid)', value: 'none' },
     ], defaultValue: 'lightHorizontalLines' },
     { key: 'style.fontSize', label: 'Font Size', section: 'style', type: 'number', min: 6, max: 72, step: 1, defaultValue: 12 },
     { key: 'style.color', label: 'Text Color', section: 'style', type: 'color', defaultValue: '#000000' },

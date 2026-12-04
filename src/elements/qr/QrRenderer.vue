@@ -10,8 +10,8 @@ defineProps<{
   <div
     class="brick-el-qr"
     :style="{
-      width: ((node.props.fit as number) ?? 100) + 'px',
-      height: ((node.props.fit as number) ?? 100) + 'px',
+      width: 'calc(' + ((node.props.fit as number) ?? 100) + ' * var(--brick-pt, 1px))',
+      height: 'calc(' + ((node.props.fit as number) ?? 100) + ' * var(--brick-pt, 1px))',
     }"
   >
     <div class="brick-el-qr__preview">QR: {{ node.props.data }}</div>
@@ -21,6 +21,7 @@ defineProps<{
 <style scoped>
 .brick-el-qr {
   display: inline-flex;
+  vertical-align: top;
   align-items: center;
   justify-content: center;
   border: 1px solid #ccc;
